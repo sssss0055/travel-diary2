@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旅の記録</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAAAM0lEQVR4nO3OQQEAMAjEsGM+JnN2sDpk8EkNNHX7/Sx2NucAAAAAAAAAAAAAAAAAAABJMkV3Am/vE/M6AAAAAElFTkSuQmCC">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAACGUlEQVR4nO3TMQHAIADAsDEfyMQOVkEGRxMFfTrmXueDqP91ALxkANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkGYA0A5BmANIMQJoBSDMAaQYgzQCkXZCOA6/Hqil/AAAAAElFTkSuQmCC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="旅の記録">
+<meta name="theme-color" content="#1D9E75">
+<script>
+if('serviceWorker' in navigator){}
+</script>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+  background: #f5f5f0;
+  min-height: 100vh;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  background: #fff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #e8e8e4;
+  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.header-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a1a;
+  letter-spacing: 0.02em;
+}
+.header-sub {
+  font-size: 13px;
+  color: #888;
+  margin-top: 2px;
+}
+.progress-wrap {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.progress-bar {
+  flex: 1;
+  background: #efefeb;
+  border-radius: 99px;
+  height: 6px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: #1D9E75;
+  border-radius: 99px;
+  transition: width 0.5s ease;
+}
+.progress-text {
+  font-size: 12px;
+  color: #888;
+  white-space: nowrap;
+}
+.progress-text strong { color: #1D9E75; }
+
+/* Region tabs */
+.region-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid #e8e8e4;
+  background: #fff;
+}
+.region-tabs::-webkit-scrollbar { display: none; }
+.rtab {
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 99px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #666;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+.rtab:hover { border-color: #1D9E75; color: #1D9E75; }
+.rtab.active { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+
+/* Prefecture grid */
+.pref-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 12px 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+.pref-card {
+  border: 1px solid #e8e8e4;
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.15s;
+  background: #fff;
+  user-select: none;
+}
+.pref-card:hover { border-color: #1D9E75; background: #f0faf5; }
+.pref-card:active { transform: scale(0.98); }
+.pref-card.visited { background: #f0faf5; border-color: #5DCAA5; }
+.pref-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ddd;
+  flex-shrink: 0;
+}
+.pref-card.visited .pref-dot { background: #1D9E75; }
+.pref-info .pref-name { font-size: 14px; color: #1a1a1a; }
+.pref-info .pref-count { font-size: 11px; color: #999; margin-top: 2px; }
+.pref-card.visited .pref-info .pref-count { color: #0F6E56; }
+
+/* Modal overlay */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 100;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: slideUp 0.25s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.modal-handle {
+  width: 40px;
+  height: 4px;
+  background: #ddd;
+  border-radius: 99px;
+  margin: 12px auto 0;
+}
+.modal-header {
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid #e8e8e4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 2;
+}
+.modal-title { font-size: 18px; font-weight: 600; color: #1a1a1a; }
+.modal-badge {
+  display: inline-block;
+  background: #E1F5EE;
+  color: #085041;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  margin-top: 4px;
+}
+.modal-close {
+  background: #f2f2f0;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 18px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 12px;
+}
+.modal-close:hover { background: #e5e5e0; }
+
+/* Entry list */
+.entry-list { padding: 12px 20px; }
+.entry-item {
+  border: 1px solid #e8e8e4;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.entry-date { font-size: 12px; color: #999; margin-bottom: 5px; }
+.entry-text { font-size: 14px; color: #1a1a1a; line-height: 1.65; white-space: pre-wrap; }
+.entry-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.entry-delete {
+  background: none;
+  border: none;
+  color: #ccc;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-family: inherit;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.entry-delete:hover { background: #fff0f0; color: #E24B4A; }
+.confirm-delete {
+  margin-top: 10px;
+  background: #fff5f5;
+  border: 1px solid #f7c1c1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.confirm-delete span { font-size: 13px; color: #A32D2D; }
+.confirm-btns { display: flex; gap: 6px; }
+.confirm-yes {
+  background: #E24B4A;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.confirm-yes:hover { background: #A32D2D; }
+.confirm-no {
+  background: #f2f2f0;
+  color: #666;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.confirm-no:hover { background: #e5e5e0; }
+.entry-photos {
+  display: flex;
+  gap: 7px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.entry-photo {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #e8e8e4;
+}
+.empty-state {
+  text-align: center;
+  padding: 28px 20px;
+  color: #aaa;
+}
+.empty-icon { font-size: 40px; margin-bottom: 8px; }
+.empty-text { font-size: 14px; }
+.empty-sub { font-size: 12px; margin-top: 4px; color: #bbb; }
+
+/* New entry form */
+.new-entry-form {
+  padding: 14px 20px 36px;
+  border-top: 1px solid #e8e8e4;
+}
+.form-section { margin-bottom: 12px; }
+.form-label {
+  font-size: 12px;
+  color: #888;
+  display: block;
+  margin-bottom: 6px;
+}
+.form-textarea {
+  width: 100%;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: none;
+  min-height: 85px;
+  color: #1a1a1a;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.form-textarea:focus { outline: none; border-color: #1D9E75; }
+.photo-add-btn {
+  border: 1.5px dashed #ccc;
+  border-radius: 10px;
+  padding: 11px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #888;
+  cursor: pointer;
+  background: #fafaf8;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+.photo-add-btn:hover { border-color: #1D9E75; color: #1D9E75; background: #f0faf5; }
+.photo-preview-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.photo-preview-wrap { position: relative; }
+.photo-preview-wrap img {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #e8e8e4;
+  display: block;
+}
+.photo-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  background: #E24B4A;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+}
+.save-btn {
+  width: 100%;
+  background: #1D9E75;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 14px;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.save-btn:hover { background: #0F6E56; }
+.save-btn:active { transform: scale(0.99); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-title">旅の記録</div>
+    <div class="header-sub">訪れた都道府県を記録しよう</div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+      <div class="progress-text"><strong id="vcnt">0</strong> / 47 都道府県</div>
+    </div>
+  </div>
+
+  <div class="region-tabs" id="regionTabs"></div>
+  <div class="pref-grid" id="prefGrid"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle"></div>
+        <div id="modalBadge"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="entry-list" id="entryList"></div>
+    <div class="new-entry-form">
+      <div class="form-section">
+        <label class="form-label">日記を書く</label>
+        <textarea class="form-textarea" id="diaryText" placeholder="この場所での思い出を書いてください..."></textarea>
+      </div>
+      <div class="form-section">
+        <label class="form-label">写真を追加</label>
+        <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handlePhotos(event)">
+        <button class="photo-add-btn" onclick="document.getElementById('photoInput').click()">
+          📷 写真を選ぶ
+        </button>
+        <div class="photo-preview-row" id="photoPreviewRow"></div>
+      </div>
+      <button class="save-btn" onclick="saveEntry()">記録を保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PREFS = {
+  "北海道・東北": ["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県"],
+  "関東": ["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"],
+  "中部": ["新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県"],
+  "近畿": ["三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県"],
+  "中国・四国": ["鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県"],
+  "九州・沖縄": ["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"]
+};
+
+let diaries = {};
+let currentPref = null;
+let currentRegion = "北海道・東北";
+let pendingPhotos = [];
+
+function saveData() {
+  try { localStorage.setItem('travel_diary_v1', JSON.stringify(diaries)); } catch(e) {}
+}
+function loadData() {
+  try { const d = localStorage.getItem('travel_diary_v1'); if(d) diaries = JSON.parse(d); } catch(e) {}
+}
+
+function getCount(pref) { return (diaries[pref] || []).length; }
+
+function updateProgress() {
+  const visited = Object.keys(PREFS).flatMap(r => PREFS[r]).filter(p => getCount(p) > 0).length;
+  document.getElementById('progFill').style.width = (visited / 47 * 100) + '%';
+  document.getElementById('vcnt').textContent = visited;
+}
+
+function buildTabs() {
+  const cont = document.getElementById('regionTabs');
+  cont.innerHTML = '';
+  Object.keys(PREFS).forEach(region => {
+    const btn = document.createElement('button');
+    btn.className = 'rtab' + (region === currentRegion ? ' active' : '');
+    btn.textContent = region;
+    btn.onclick = () => { currentRegion = region; buildTabs(); buildGrid(); };
+    cont.appendChild(btn);
+  });
+}
+
+function buildGrid() {
+  const grid = document.getElementById('prefGrid');
+  grid.innerHTML = '';
+  (PREFS[currentRegion] || []).forEach(pref => {
+    const cnt = getCount(pref);
+    const card = document.createElement('div');
+    card.className = 'pref-card' + (cnt > 0 ? ' visited' : '');
+    card.innerHTML = `
+      <div class="pref-dot"></div>
+      <div class="pref-info">
+        <div class="pref-name">${pref}</div>
+        <div class="pref-count">${cnt > 0 ? cnt + '件の記録' : '未訪問'}</div>
+      </div>`;
+    card.onclick = () => openModal(pref);
+    grid.appendChild(card);
+  });
+}
+
+function openModal(pref) {
+  currentPref = pref;
+  pendingPhotos = [];
+  document.getElementById('diaryText').value = '';
+  document.getElementById('photoPreviewRow').innerHTML = '';
+  document.getElementById('photoInput').value = '';
+  document.getElementById('modalTitle').textContent = pref;
+  const cnt = getCount(pref);
+  document.getElementById('modalBadge').innerHTML = cnt > 0
+    ? `<span class="modal-badge">✓ ${cnt}件の記録あり</span>` : '';
+  renderEntries();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  currentPref = null;
+}
+
+function renderEntries() {
+  const entries = diaries[currentPref] || [];
+  const list = document.getElementById('entryList');
+  if (!entries.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📓</div>
+        <div class="empty-text">まだ記録がありません</div>
+        <div class="empty-sub">下のフォームで最初の記録を追加しよう</div>
+      </div>`;
+    return;
+  }
+  const reversed = entries.slice().reverse();
+  list.innerHTML = reversed.map((e, i) => {
+    const realIdx = entries.length - 1 - i;
+    return `
+    <div class="entry-item" id="entry-${realIdx}">
+      <div class="entry-header">
+        <div class="entry-date">${e.date}</div>
+        <button class="entry-delete" onclick="confirmDelete(${realIdx})">削除</button>
+      </div>
+      <div class="entry-text">${e.text}</div>
+      ${e.photos && e.photos.length ? `<div class="entry-photos">${e.photos.map(p => `<img class="entry-photo" src="${p}" alt="旅の写真">`).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function confirmDelete(idx) {
+  const existing = document.getElementById('confirm-box');
+  if (existing) existing.remove();
+  const entry = document.getElementById('entry-' + idx);
+  if (!entry) return;
+  const box = document.createElement('div');
+  box.className = 'confirm-delete';
+  box.id = 'confirm-box';
+  box.innerHTML = `
+    <span>この記録を削除しますか？</span>
+    <div class="confirm-btns">
+      <button class="confirm-no" onclick="document.getElementById('confirm-box').remove()">キャンセル</button>
+      <button class="confirm-yes" onclick="deleteEntry(${idx})">削除する</button>
+    </div>`;
+  entry.appendChild(box);
+}
+
+function deleteEntry(idx) {
+  if (!diaries[currentPref]) return;
+  diaries[currentPref].splice(idx, 1);
+  if (diaries[currentPref].length === 0) delete diaries[currentPref];
+  saveData();
+  const cnt = (diaries[currentPref] || []).length;
+  document.getElementById('modalBadge').innerHTML = cnt > 0
+    ? `<span class="modal-badge">✓ ${cnt}件の記録あり</span>` : '';
+  renderEntries();
+  buildGrid();
+  updateProgress();
+}
+
+function handlePhotos(event) {
+  Array.from(event.target.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const idx = pendingPhotos.length;
+      pendingPhotos.push(e.target.result);
+      const wrap = document.createElement('div');
+      wrap.className = 'photo-preview-wrap';
+      wrap.innerHTML = `<img src="${e.target.result}" alt="プレビュー"><button class="photo-remove" onclick="removePhoto(${idx}, this)">✕</button>`;
+      document.getElementById('photoPreviewRow').appendChild(wrap);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function removePhoto(idx, el) {
+  pendingPhotos[idx] = null;
+  el.parentElement.remove();
+}
+
+function saveEntry() {
+  const text = document.getElementById('diaryText').value.trim();
+  const photos = pendingPhotos.filter(Boolean);
+  if (!text && !photos.length) return;
+  if (!diaries[currentPref]) diaries[currentPref] = [];
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+  diaries[currentPref].push({ date: dateStr, text: text || '（メモなし）', photos });
+  saveData();
+  document.getElementById('diaryText').value = '';
+  pendingPhotos = [];
+  document.getElementById('photoPreviewRow').innerHTML = '';
+  document.getElementById('photoInput').value = '';
+  const cnt = diaries[currentPref].length;
+  document.getElementById('modalBadge').innerHTML = `<span class="modal-badge">✓ ${cnt}件の記録あり</span>`;
+  renderEntries();
+  buildGrid();
+  updateProgress();
+}
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+loadData();
+buildTabs();
+buildGrid();
+updateProgress();
+</script>
+</body>
+</html>
