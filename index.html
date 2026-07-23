@@ -381,6 +381,85 @@ body {
 }
 .save-btn:hover { background: #0F6E56; }
 .save-btn:active { transform: scale(0.99); }
+
+/* Form heading / edit UI */
+.form-heading { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; }
+.editing-banner {
+  background: #FFF7E6;
+  border: 1px solid #F5D98B;
+  color: #8A6A1F;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.form-date {
+  width: 100%;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  color: #1a1a1a;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.form-date:focus { outline: none; border-color: #1D9E75; }
+
+/* Entry actions (edit + delete) */
+.entry-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.entry-edit {
+  background: none;
+  border: none;
+  color: #1D9E75;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.entry-edit:hover { background: #f0faf5; }
+
+/* Save / cancel row */
+.form-btn-row { display: flex; gap: 8px; margin-top: 14px; }
+.form-btn-row .save-btn { margin-top: 0; flex: 1; }
+.cancel-edit-btn {
+  background: #f2f2f0;
+  color: #666;
+  border: none;
+  border-radius: 10px;
+  padding: 13px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+}
+.cancel-edit-btn:hover { background: #e5e5e0; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  background: #2c2c2c;
+  color: #fff;
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  max-width: 88%;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+.toast.show { opacity: 1; }
+.toast.error { background: #C0392B; }
 </style>
 </head>
 <body>
@@ -411,6 +490,12 @@ body {
     </div>
     <div class="entry-list" id="entryList"></div>
     <div class="new-entry-form">
+      <div class="form-heading" id="formHeading">新しい記録を追加</div>
+      <div class="editing-banner" id="editingBanner" style="display:none">この記録を編集中です。内容を変更して「更新する」を押してください。</div>
+      <div class="form-section">
+        <label class="form-label">日付</label>
+        <input type="date" class="form-date" id="diaryDate">
+      </div>
       <div class="form-section">
         <label class="form-label">日記を書く</label>
         <textarea class="form-textarea" id="diaryText" placeholder="この場所での思い出を書いてください..."></textarea>
@@ -423,10 +508,15 @@ body {
         </button>
         <div class="photo-preview-row" id="photoPreviewRow"></div>
       </div>
-      <button class="save-btn" onclick="saveEntry()">記録を保存</button>
+      <div class="form-btn-row">
+        <button class="save-btn" id="saveBtn" onclick="saveEntry()">記録を保存</button>
+        <button class="cancel-edit-btn" id="cancelEditBtn" onclick="cancelEdit()" style="display:none">キャンセル</button>
+      </div>
     </div>
   </div>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <script>
 const PREFS = {
@@ -442,12 +532,121 @@ let diaries = {};
 let currentPref = null;
 let currentRegion = "北海道・東北";
 let pendingPhotos = [];
+let editingId = null;      // 編集中エントリーのid（新規追加時はnull）
+let toastTimer = null;
 
-function saveData() {
-  try { localStorage.setItem('travel_diary_v1', JSON.stringify(diaries)); } catch(e) {}
+/* ---------- ユーティリティ ---------- */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 }
-function loadData() {
-  try { const d = localStorage.getItem('travel_diary_v1'); if(d) diaries = JSON.parse(d); } catch(e) {}
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function jpToISO(s) {
+  if (!s) return '';
+  const m = String(s).match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+  if (!m) return '';
+  return `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+}
+function isoToJp(iso) {
+  if (!iso) return '';
+  const m = String(iso).match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return iso;
+  return `${m[1]}年${Number(m[2])}月${Number(m[3])}日`;
+}
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type === 'error' ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    t.className = 'toast' + (type === 'error' ? ' error' : '');
+  }, 2800);
+}
+
+/* ---------- 保存先: IndexedDB（フォールバック: localStorage） ---------- */
+let db = null;
+let idbAvailable = true;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { idbAvailable = false; return reject(new Error('no indexedDB')); }
+    const req = indexedDB.open('travelDiary', 1);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function idbGet(key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readonly');
+    const rq = tx.objectStore('kv').get(key);
+    rq.onsuccess = () => resolve(rq.result);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+function idbSet(key, val) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    const rq = tx.objectStore('kv').put(val, key);
+    rq.onsuccess = () => resolve();
+    rq.onerror = () => reject(rq.error);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// 旧データ・移行データを正規化（id / dateISO / photos配列 を補完）
+function normalizeAll() {
+  Object.keys(diaries).forEach(pref => {
+    const arr = diaries[pref];
+    if (!Array.isArray(arr)) { delete diaries[pref]; return; }
+    arr.forEach(e => {
+      if (!e.id) e.id = genId();
+      if (!e.dateISO) e.dateISO = jpToISO(e.date) || '';
+      if (!e.date && e.dateISO) e.date = isoToJp(e.dateISO);
+      if (!Array.isArray(e.photos)) e.photos = e.photos ? [e.photos] : [];
+    });
+  });
+}
+
+async function loadData() {
+  try { db = await openDB(); } catch(e) { idbAvailable = false; }
+
+  if (idbAvailable && db) {
+    try {
+      const d = await idbGet('diaries');
+      if (d && typeof d === 'object') {
+        diaries = d;
+      } else {
+        // 旧localStorageからの自動移行（旧データは消さず温存）
+        const old = localStorage.getItem('travel_diary_v1');
+        if (old) { try { diaries = JSON.parse(old) || {}; } catch(e) { diaries = {}; } }
+      }
+    } catch(e) { /* 下のフォールバックへ */ }
+  }
+
+  if (!idbAvailable) {
+    try { const d = localStorage.getItem('travel_diary_v1'); if (d) diaries = JSON.parse(d); } catch(e) {}
+  }
+
+  normalizeAll();
+  await persist();   // 正規化・移行結果を保存（best-effort）
+}
+
+// 保存: 成功=true / 失敗=false（呼び出し側で通知する）
+async function persist() {
+  if (idbAvailable && db) {
+    try { await idbSet('diaries', diaries); return true; } catch(e) { return false; }
+  }
+  try { localStorage.setItem('travel_diary_v1', JSON.stringify(diaries)); return true; } catch(e) { return false; }
 }
 
 function getCount(pref) { return (diaries[pref] || []).length; }
@@ -490,25 +689,30 @@ function buildGrid() {
 
 function openModal(pref) {
   currentPref = pref;
-  pendingPhotos = [];
-  document.getElementById('diaryText').value = '';
-  document.getElementById('photoPreviewRow').innerHTML = '';
-  document.getElementById('photoInput').value = '';
+  resetForm();
   document.getElementById('modalTitle').textContent = pref;
-  const cnt = getCount(pref);
-  document.getElementById('modalBadge').innerHTML = cnt > 0
-    ? `<span class="modal-badge">✓ ${cnt}件の記録あり</span>` : '';
+  updateBadge();
   renderEntries();
   document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('modal').scrollTop = 0;
 }
 
 function closeModal() {
   document.getElementById('modalOverlay').classList.remove('open');
   currentPref = null;
+  resetForm();
+}
+
+function updateBadge() {
+  const cnt = getCount(currentPref);
+  document.getElementById('modalBadge').innerHTML = cnt > 0
+    ? `<span class="modal-badge">✓ ${cnt}件の記録あり</span>` : '';
 }
 
 function renderEntries() {
-  const entries = diaries[currentPref] || [];
+  // 日付(dateISO)の新しい順で表示
+  const entries = (diaries[currentPref] || []).slice()
+    .sort((a, b) => String(b.dateISO || '').localeCompare(String(a.dateISO || '')));
   const list = document.getElementById('entryList');
   if (!entries.length) {
     list.innerHTML = `
@@ -519,25 +723,24 @@ function renderEntries() {
       </div>`;
     return;
   }
-  const reversed = entries.slice().reverse();
-  list.innerHTML = reversed.map((e, i) => {
-    const realIdx = entries.length - 1 - i;
-    return `
-    <div class="entry-item" id="entry-${realIdx}">
+  list.innerHTML = entries.map(e => `
+    <div class="entry-item" id="entry-${e.id}">
       <div class="entry-header">
-        <div class="entry-date">${e.date}</div>
-        <button class="entry-delete" onclick="confirmDelete(${realIdx})">削除</button>
+        <div class="entry-date">${esc(e.date || isoToJp(e.dateISO))}</div>
+        <div class="entry-actions">
+          <button class="entry-edit" onclick="editEntry('${e.id}')">編集</button>
+          <button class="entry-delete" onclick="confirmDelete('${e.id}')">削除</button>
+        </div>
       </div>
-      <div class="entry-text">${e.text}</div>
+      <div class="entry-text">${esc(e.text)}</div>
       ${e.photos && e.photos.length ? `<div class="entry-photos">${e.photos.map(p => `<img class="entry-photo" src="${p}" alt="旅の写真">`).join('')}</div>` : ''}
-    </div>`;
-  }).join('');
+    </div>`).join('');
 }
 
-function confirmDelete(idx) {
+function confirmDelete(id) {
   const existing = document.getElementById('confirm-box');
   if (existing) existing.remove();
-  const entry = document.getElementById('entry-' + idx);
+  const entry = document.getElementById('entry-' + id);
   if (!entry) return;
   const box = document.createElement('div');
   box.className = 'confirm-delete';
@@ -546,72 +749,156 @@ function confirmDelete(idx) {
     <span>この記録を削除しますか？</span>
     <div class="confirm-btns">
       <button class="confirm-no" onclick="document.getElementById('confirm-box').remove()">キャンセル</button>
-      <button class="confirm-yes" onclick="deleteEntry(${idx})">削除する</button>
+      <button class="confirm-yes" onclick="deleteEntry('${id}')">削除する</button>
     </div>`;
   entry.appendChild(box);
 }
 
-function deleteEntry(idx) {
-  if (!diaries[currentPref]) return;
-  diaries[currentPref].splice(idx, 1);
-  if (diaries[currentPref].length === 0) delete diaries[currentPref];
-  saveData();
-  const cnt = (diaries[currentPref] || []).length;
-  document.getElementById('modalBadge').innerHTML = cnt > 0
-    ? `<span class="modal-badge">✓ ${cnt}件の記録あり</span>` : '';
+async function deleteEntry(id) {
+  const arr = diaries[currentPref];
+  if (!arr) return;
+  const i = arr.findIndex(e => e.id === id);
+  if (i < 0) return;
+  arr.splice(i, 1);
+  if (arr.length === 0) delete diaries[currentPref];
+  const ok = await persist();
+  if (!ok) { showToast('削除の保存に失敗しました', 'error'); }
+  if (editingId === id) resetForm();  // 編集中のものを消したらフォームも戻す
+  updateBadge();
   renderEntries();
   buildGrid();
   updateProgress();
 }
 
-function handlePhotos(event) {
-  Array.from(event.target.files).forEach(file => {
+/* ---------- 編集 ---------- */
+function editEntry(id) {
+  const e = (diaries[currentPref] || []).find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  document.getElementById('diaryText').value = (e.text === '（メモなし）') ? '' : (e.text || '');
+  document.getElementById('diaryDate').value = e.dateISO || jpToISO(e.date) || todayISO();
+  pendingPhotos = (e.photos || []).slice();
+  renderPhotoPreviews();
+  document.getElementById('formHeading').textContent = '記録を編集';
+  document.getElementById('saveBtn').textContent = '更新する';
+  document.getElementById('editingBanner').style.display = '';
+  document.getElementById('cancelEditBtn').style.display = '';
+  document.querySelector('.new-entry-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('diaryText').focus();
+}
+
+function cancelEdit() { resetForm(); }
+
+function resetForm() {
+  editingId = null;
+  pendingPhotos = [];
+  document.getElementById('diaryText').value = '';
+  document.getElementById('diaryDate').value = todayISO();
+  document.getElementById('photoPreviewRow').innerHTML = '';
+  document.getElementById('photoInput').value = '';
+  document.getElementById('formHeading').textContent = '新しい記録を追加';
+  document.getElementById('saveBtn').textContent = '記録を保存';
+  document.getElementById('editingBanner').style.display = 'none';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+}
+
+/* ---------- 写真: 保存前にリサイズ・圧縮 ---------- */
+function resizeImage(file) {
+  return new Promise(resolve => {
     const reader = new FileReader();
-    reader.onload = e => {
-      const idx = pendingPhotos.length;
-      pendingPhotos.push(e.target.result);
-      const wrap = document.createElement('div');
-      wrap.className = 'photo-preview-wrap';
-      wrap.innerHTML = `<img src="${e.target.result}" alt="プレビュー"><button class="photo-remove" onclick="removePhoto(${idx}, this)">✕</button>`;
-      document.getElementById('photoPreviewRow').appendChild(wrap);
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1280;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          if (w >= h) { h = Math.round(h * MAX / w); w = MAX; }
+          else { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        } catch(e) { resolve(reader.result); }  // 変換失敗時は元画像
+      };
+      img.onerror = () => resolve(reader.result);
+      img.src = reader.result;
     };
+    reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
   });
 }
 
-function removePhoto(idx, el) {
-  pendingPhotos[idx] = null;
-  el.parentElement.remove();
+async function handlePhotos(event) {
+  const files = Array.from(event.target.files);
+  for (const file of files) {
+    const dataUrl = await resizeImage(file);
+    if (dataUrl) pendingPhotos.push(dataUrl);
+  }
+  document.getElementById('photoInput').value = '';
+  renderPhotoPreviews();
 }
 
-function saveEntry() {
+function renderPhotoPreviews() {
+  document.getElementById('photoPreviewRow').innerHTML = pendingPhotos.map((src, i) =>
+    `<div class="photo-preview-wrap"><img src="${src}" alt="プレビュー"><button class="photo-remove" onclick="removePhoto(${i})">✕</button></div>`
+  ).join('');
+}
+
+function removePhoto(i) {
+  pendingPhotos.splice(i, 1);
+  renderPhotoPreviews();
+}
+
+/* ---------- 保存（新規追加 / 更新） ---------- */
+async function saveEntry() {
   const text = document.getElementById('diaryText').value.trim();
   const photos = pendingPhotos.filter(Boolean);
-  if (!text && !photos.length) return;
-  if (!diaries[currentPref]) diaries[currentPref] = [];
-  const now = new Date();
-  const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
-  diaries[currentPref].push({ date: dateStr, text: text || '（メモなし）', photos });
-  saveData();
-  document.getElementById('diaryText').value = '';
-  pendingPhotos = [];
-  document.getElementById('photoPreviewRow').innerHTML = '';
-  document.getElementById('photoInput').value = '';
-  const cnt = diaries[currentPref].length;
-  document.getElementById('modalBadge').innerHTML = `<span class="modal-badge">✓ ${cnt}件の記録あり</span>`;
+  const dateISO = document.getElementById('diaryDate').value || todayISO();
+  if (!text && !photos.length) { showToast('日記か写真を入力してください'); return; }
+
+  const wasEditing = !!editingId;
+  if (wasEditing) {
+    const e = (diaries[currentPref] || []).find(x => x.id === editingId);
+    if (e) {
+      e.text = text || '（メモなし）';
+      e.photos = photos;
+      e.dateISO = dateISO;
+      e.date = isoToJp(dateISO);
+    }
+  } else {
+    if (!diaries[currentPref]) diaries[currentPref] = [];
+    diaries[currentPref].push({
+      id: genId(), dateISO, date: isoToJp(dateISO),
+      text: text || '（メモなし）', photos
+    });
+  }
+
+  const ok = await persist();
+  if (!ok) {
+    showToast('保存に失敗しました。写真の枚数を減らして再度お試しください', 'error');
+    return;  // フォームは残す（入力を失わない）
+  }
+
+  resetForm();
+  updateBadge();
   renderEntries();
   buildGrid();
   updateProgress();
+  showToast(wasEditing ? '更新しました' : '保存しました');
 }
 
 document.getElementById('modalOverlay').addEventListener('click', function(e) {
   if (e.target === this) closeModal();
 });
 
-loadData();
-buildTabs();
-buildGrid();
-updateProgress();
+(async function init() {
+  await loadData();
+  buildTabs();
+  buildGrid();
+  updateProgress();
+})();
 </script>
 </body>
 </html>
